@@ -112,9 +112,17 @@ Be terse, structured, no preamble. Markdown headers.
 
 This template is hardcoded in `scripts/multi-ask.sh` lines ~190-210. To customize, edit the template directly (no config file abstraction needed for v1).
 
+## Per-wrapper synthesis instructions (`-P FILE` flag)
+
+Wrapper skills (Phase 1) each require a different synthesis prompt. Rather than fork `multi-ask.sh` per wrapper, the orchestrator accepts a `-P FILE` flag that replaces the default "YOUR TASK" block. The wrapper skill writes its instructions to a tmpfile and passes it via `-P`.
+
+If `-P` is omitted, `multi-ask.sh` uses its default synthesis template (consensus / disagreements / unique insights / synthesizer addition).
+
+This keeps `multi-ask.sh` the single source of synthesis orchestration while allowing arbitrary output-shape customization per wrapper.
+
 ## Future direction
 
-- **v0.2:** Phase 1 slash-skills (`/multi:research`, `/multi:debate`, `/multi:review`)
+- **v0.2 (shipped 2026-05-22):** Phase 1 slash-skills — multi-research, multi-prior-art, multi-decide, multi-falsify, multi-diff-review, multi-freshness-check. See `skills/<name>/SKILL.md` for each.
 - **v0.3:** Phase 2 CLAUDE.md Decision Matrix for auto-routing
 - **v0.4:** Phase 3 superpowers integration patterns
 - **v0.5:** Phase 4 custom doctor skill + octo uninstall

@@ -30,7 +30,7 @@ Each provider runs in parallel. Outputs collect to a tempdir. Optional synthesis
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Provider wrappers + multi-ask orchestrator | ✅ Shipped 2026-05-22 |
-| 1 | `/multi:*` slash-command wrapper skills | ⏳ Handoff written, awaiting fresh session |
+| 1 | `/multi:*` slash-command wrapper skills | ✅ Shipped 2026-05-22 (6 skills: research, prior-art, decide, falsify, diff-review, freshness-check) |
 | 2 | CLAUDE.md Decision Matrix for auto-routing | ⏳ Awaiting Phase 1 completion |
 | 3 | Superpowers skill integration patterns | ⏳ Awaiting Phase 2 completion |
 | 4 | Uninstall octo + custom doctor skill | ⏳ Awaiting Phase 3 completion |

@@ -44,6 +44,7 @@ OUTDIR=""
 QUIET="false"
 PROMPT_FILE=""
 PROMPT=""
+SYNTH_INSTRUCTIONS_FILE=""
 
 usage() {
     cat <<'EOF'
@@ -61,6 +62,8 @@ Options:
   -o DIR       Output directory (default: $(mktemp -d))
   -q           Quiet: print only synthesis (requires -s)
   -f FILE      Read prompt from file
+  -P FILE      Synthesis-instructions file (overrides default YOUR TASK block).
+               Use to customize synthesis output shape per wrapper skill.
   -h           Show this help
 
 Prompt can also be piped via stdin.
@@ -75,7 +78,7 @@ EOF
     exit 0
 }
 
-while getopts "p:sS:t:o:qf:h" opt; do
+while getopts "p:sS:t:o:qf:P:h" opt; do
     case $opt in
         p) PROVIDERS="$OPTARG" ;;
         s) SYNTHESIZE="true" ;;
@@ -84,6 +87,7 @@ while getopts "p:sS:t:o:qf:h" opt; do
         o) OUTDIR="$OPTARG" ;;
         q) QUIET="true" ;;
         f) PROMPT_FILE="$OPTARG" ;;
+        P) SYNTH_INSTRUCTIONS_FILE="$OPTARG" ;;
         h) usage ;;
         *) echo "ERROR: Unknown option -$OPTARG" >&2; exit 1 ;;
     esac
@@ -116,6 +120,11 @@ if [[ "$QUIET" == "true" ]] && [[ "$SYNTHESIZE" != "true" ]]; then
     exit 1
 fi
 
+if [[ -n "$SYNTH_INSTRUCTIONS_FILE" ]] && [[ ! -f "$SYNTH_INSTRUCTIONS_FILE" ]]; then
+    echo "ERROR: Synthesis instructions file not found: $SYNTH_INSTRUCTIONS_FILE" >&2
+    exit 1
+fi
+
 # ── Output dir setup ──────────────────────────────────────────────
 if [[ -z "$OUTDIR" ]]; then
     OUTDIR="$(mktemp -d -t multi-ask-XXXXXX)"
@@ -132,6 +141,7 @@ log() {
 }
 
 log "START providers=$PROVIDERS synth=$SYNTHESIZE outdir=$OUTDIR prompt_hash=$PROMPT_HASH prompt_len=${#PROMPT}"
+[[ -n "$SYNTH_INSTRUCTIONS_FILE" ]] && log "SYNTH_INSTRUCTIONS_FILE=$SYNTH_INSTRUCTIONS_FILE"
 
 # ── Provider dispatch ─────────────────────────────────────────────
 # Returns the right ask-X.sh path for a provider name.
@@ -293,13 +303,18 @@ if [[ "$SYNTHESIZE" == "true" ]]; then
             echo "${FAILED[*]}"
         fi
         echo ""
-        echo "YOUR TASK:"
-        echo "1. Lead with a synthesized answer: the unified position when providers AGREE."
-        echo "2. Then DISAGREEMENTS: where do providers diverge? Highlight, don't paper over."
-        echo "3. Then UNIQUE INSIGHTS: ideas only one provider raised that look load-bearing."
-        echo "4. Then YOUR ADDITION: any perspective the panel missed that you (synthesizer) bring."
-        echo ""
-        echo "Be terse, structured, no preamble. Markdown headers. Mark disagreements with ⚠."
+        if [[ -n "$SYNTH_INSTRUCTIONS_FILE" ]] && [[ -f "$SYNTH_INSTRUCTIONS_FILE" ]]; then
+            echo "YOUR TASK:"
+            cat "$SYNTH_INSTRUCTIONS_FILE"
+        else
+            echo "YOUR TASK:"
+            echo "1. Lead with a synthesized answer: the unified position when providers AGREE."
+            echo "2. Then DISAGREEMENTS: where do providers diverge? Highlight, don't paper over."
+            echo "3. Then UNIQUE INSIGHTS: ideas only one provider raised that look load-bearing."
+            echo "4. Then YOUR ADDITION: any perspective the panel missed that you (synthesizer) bring."
+            echo ""
+            echo "Be terse, structured, no preamble. Markdown headers. Mark disagreements with ⚠."
+        fi
     } > "$SYNTH_PROMPT_FILE"
 
     if SYNTHESIS="$("$SCRIPT_DIR/ask-claude.sh" -m "$SYNTH_MODEL" -t "$TIMEOUT" -f "$SYNTH_PROMPT_FILE" 2>"$OUTDIR/synthesis.err")"; then
