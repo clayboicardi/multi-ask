@@ -75,8 +75,11 @@ bash ~/.claude/scripts/multi-ask.sh \
     -s \
     -P /tmp/multi-falsify-synth.txt \
     -t 240 \
+    -N 3 \
     -f /tmp/multi-falsify-prompt.txt
 ```
+
+The `-N 3` flag is REQUIRED for this skill: adversarial-mode panel diversity IS the value-add, so quorum=3 ensures synthesis isn't proceeding on a degraded panel. multi-ask.sh refuses synthesis below the threshold (exit 6) unless `-A` is also passed. If a provider fails (OAuth/quota/sandbox), re-run before falling back to `-A` — a 2/3 falsify is structurally weaker than a 3/3 (Tier-0 finding from self-falsify run 20260523T215934Z-2342176).
 
 ## Output shape
 
@@ -84,4 +87,7 @@ Lead with the top-3 highest-rank failure modes (severity × likelihood). Then fu
 
 ## Exit code handling
 
-Same as `multi:research`. Additionally: if all providers respond with reassurance/validation despite the adversarial framing, that's a meta-failure — flag explicitly to Clay (providers may be hitting safety training).
+Same as `multi:research`. Additionally:
+- **Exit 6** (degraded panel below min-panel-size): re-run before falling back to `-A`. Adversarial-mode diversity loss matters more here than in other wrappers.
+- If all providers respond with reassurance/validation despite the adversarial framing, that's a meta-failure — flag explicitly to Clay (providers may be hitting safety training).
+- Soft-fail reasons (empty / too-short / refusal-pattern-matched provider responses) surface in the orchestrator's RESULTS log and in the FAILED block of the synthesis input; check these when diagnosing a degraded run.
