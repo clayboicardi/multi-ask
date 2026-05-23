@@ -220,6 +220,26 @@ log "START providers=$PROVIDERS synth=$SYNTHESIZE outdir=$OUTDIR prompt_hash=$PR
 [[ -n "$SYNTH_INSTRUCTIONS_FILE" ]] && log "SYNTH_INSTRUCTIONS_FILE=$SYNTH_INSTRUCTIONS_FILE"
 [[ "$SOVEREIGN_FAN" == "true" ]] && log "SOVEREIGN_FAN routing synthesis to ollama (model=$SYNTH_MODEL_EFFECTIVE)"
 
+# ── Audit-trail metadata (Bucket 5 — passive, metadata-only) ─────
+# Captures marker-presence + SHA1 + length so future M6 diff-audits can detect:
+#   (a) drift in -P FILE content across runs of the same wrapper skill
+#   (b) drift in user-side adversarial-prepend discipline (CC paraphrase detection)
+#   (c) presence/absence of skill-specific framing markers (falsify vs decide etc.)
+# NO RAW PROMPT BODY logged — Sovereign-mode prompts may contain credentials/PII/PHI.
+# `|| true` guards prevent grep -c (exit 1 on no-match) from tripping `set -e`.
+AUDIT_PROMPT_ADV="$(echo "$PROMPT" | grep -ciE "ADVERSARIAL FRAMING|DO NOT include reassurance|ATTACK the proposal" || true)"
+AUDIT_PROMPT_DECIDE="$(echo "$PROMPT" | grep -ciE "DECISION TO LOCK|^D[0-9]+\. |LOCKED:" || true)"
+log "AUDIT_PROMPT bytes=${#PROMPT} hash=$PROMPT_HASH adversarial_markers=${AUDIT_PROMPT_ADV:-0} decide_markers=${AUDIT_PROMPT_DECIDE:-0}"
+
+if [[ -n "$SYNTH_INSTRUCTIONS_FILE" ]] && [[ -f "$SYNTH_INSTRUCTIONS_FILE" ]]; then
+    AUDIT_SYNTH_SHA="$(sha1sum < "$SYNTH_INSTRUCTIONS_FILE" 2>/dev/null | cut -c1-8 || echo "no-sha1")"
+    AUDIT_SYNTH_LEN="$(wc -c < "$SYNTH_INSTRUCTIONS_FILE" 2>/dev/null | tr -d '[:space:]' || echo 0)"
+    AUDIT_SYNTH_SUPPRESS="$(grep -ciE "SUPPRESS CONSENSUS" "$SYNTH_INSTRUCTIONS_FILE" 2>/dev/null || true)"
+    AUDIT_SYNTH_VERDICT="$(grep -ciE "RUN VERDICT|verdict.{0,10}(valid|degraded|failed)" "$SYNTH_INSTRUCTIONS_FILE" 2>/dev/null || true)"
+    AUDIT_SYNTH_ADR="$(grep -ciE "# Decision:|^## Rationale|^## Dissent|engram-save" "$SYNTH_INSTRUCTIONS_FILE" 2>/dev/null || true)"
+    log "AUDIT_SYNTH_FILE sha1=$AUDIT_SYNTH_SHA bytes=${AUDIT_SYNTH_LEN:-0} path=$SYNTH_INSTRUCTIONS_FILE has_suppress=${AUDIT_SYNTH_SUPPRESS:-0} has_verdict=${AUDIT_SYNTH_VERDICT:-0} has_adr_markers=${AUDIT_SYNTH_ADR:-0}"
+fi
+
 # ── Provider dispatch ─────────────────────────────────────────────
 # Returns the right ask-X.sh path for a provider name.
 provider_script() {
