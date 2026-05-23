@@ -1,0 +1,19 @@
+# tempfiles
+*.tmp
+*.bak
+*.bak-*
+
+# editor cruft
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# logs (logs flow to ~/agent/logs/, not the project)
+*.log
+
+# test artifacts
+tests/output/
+tests/tmp/
