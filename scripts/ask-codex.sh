@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ask-codex.sh — Headless Codex CLI wrapper for Claude Code sessions
 # Uses ChatGPT Pro OAuth auth via ~/.codex/auth.json (auth_mode=chatgpt)
-# Stateless: fresh codex exec per call; respects OCTOPUS_CODEX_MODEL pin
+# Stateless: fresh codex exec per call; respects CODEX_MODEL pin (legacy: OCTOPUS_CODEX_MODEL)
 #
 # Usage:
 #   ask-codex.sh "Your prompt here"
@@ -12,8 +12,8 @@
 #
 # Environment:
 #   CODEX_TIMEOUT          — Override default timeout (seconds, default: 180)
-#   OCTOPUS_CODEX_MODEL    — Model pin (preferred; matches octo's env)
-#   CODEX_MODEL            — Fallback model override
+#   CODEX_MODEL            — Model pin (preferred)
+#   OCTOPUS_CODEX_MODEL    — Legacy fallback (deprecated; rename to CODEX_MODEL)
 #   CODEX_LOG              — Override log file path
 #   CODEX_SANDBOX          — Sandbox mode (default: read-only)
 
@@ -23,7 +23,7 @@ set -euo pipefail
 LOG_FILE="${CODEX_LOG:-$HOME/agent/logs/codex-calls.log}"
 LOG_DIR="$(dirname "$LOG_FILE")"
 DEFAULT_TIMEOUT="${CODEX_TIMEOUT:-180}"
-DEFAULT_MODEL="${OCTOPUS_CODEX_MODEL:-${CODEX_MODEL:-gpt-5.5}}"
+DEFAULT_MODEL="${CODEX_MODEL:-${OCTOPUS_CODEX_MODEL:-gpt-5.5}}"
 DEFAULT_SANDBOX="${CODEX_SANDBOX:-read-only}"
 CODEX_BIN="codex"
 
@@ -39,7 +39,7 @@ usage() {
 Usage: ask-codex.sh [OPTIONS] [PROMPT]
 
 Options:
-  -m MODEL     Model override (default: $OCTOPUS_CODEX_MODEL or gpt-5.5)
+  -m MODEL     Model override (default: $CODEX_MODEL or gpt-5.5)
   -t SECONDS   Timeout in seconds (default: 180)
   -s SANDBOX   Sandbox mode: read-only|workspace-write|danger-full-access (default: read-only)
   -f FILE      Read prompt from file instead of argument
@@ -48,8 +48,8 @@ Options:
 Prompt can also be piped via stdin.
 
 Environment:
-  OCTOPUS_CODEX_MODEL  Canonical model pin (preferred)
-  CODEX_MODEL          Fallback model
+  CODEX_MODEL          Canonical model pin (preferred)
+  OCTOPUS_CODEX_MODEL  Legacy fallback (deprecated)
   CODEX_TIMEOUT        Override timeout
   CODEX_SANDBOX        Override sandbox
   CODEX_LOG            Override log file path

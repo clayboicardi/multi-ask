@@ -120,10 +120,12 @@ check_auth() {
 
 # ── Category 3: Models (env pins) ────────────────────────────────
 check_models() {
-    if [[ -n "${OCTOPUS_CODEX_MODEL:-}" ]]; then
-        add_result "codex-model-pin" "models" "pass" "OCTOPUS_CODEX_MODEL=${OCTOPUS_CODEX_MODEL}"
+    if [[ -n "${CODEX_MODEL:-}" ]]; then
+        add_result "codex-model-pin" "models" "pass" "CODEX_MODEL=${CODEX_MODEL}"
+    elif [[ -n "${OCTOPUS_CODEX_MODEL:-}" ]]; then
+        add_result "codex-model-pin" "models" "warn" "OCTOPUS_CODEX_MODEL=${OCTOPUS_CODEX_MODEL} (legacy name — rename to CODEX_MODEL in settings.json)"
     else
-        add_result "codex-model-pin" "models" "warn" "OCTOPUS_CODEX_MODEL unset — codex defaults may drift"
+        add_result "codex-model-pin" "models" "warn" "CODEX_MODEL unset — codex defaults may drift"
     fi
 
     if [[ -n "${CLAUDE_SYNTHESIS_MODEL:-}" ]]; then
