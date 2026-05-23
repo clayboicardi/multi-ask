@@ -7,9 +7,11 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_SCRIPTS="$SCRIPT_DIR/scripts"
-DEPLOY_DIR="$HOME/.claude/scripts"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_SCRIPTS="$PROJECT_ROOT/scripts"
+PROJECT_SKILLS="$PROJECT_ROOT/skills"
+DEPLOY_SCRIPTS_DIR="$HOME/.claude/scripts"
+DEPLOY_SKILLS_DIR="$HOME/.claude/skills"
 TS="$(date +%Y%m%d-%H%M%S)"
 
 DRY_RUN="false"
@@ -20,38 +22,35 @@ for arg in "$@"; do
         --dry-run)   DRY_RUN="true" ;;
         --no-backup) BACKUP="false" ;;
         -h|--help)
-            echo "Usage: bash install.sh [--dry-run] [--no-backup]"
-            echo "  --dry-run   Print actions without making changes"
-            echo "  --no-backup Don't back up existing files before overwrite"
+            cat <<'EOF'
+Usage: bash install.sh [--dry-run] [--no-backup]
+
+Deploys project canonical sources to runtime locations:
+  scripts/*.sh         → ~/.claude/scripts/
+  skills/<name>/...    → ~/.claude/skills/<name>/
+
+Options:
+  --dry-run   Print actions without making changes
+  --no-backup Don't back up existing files before overwrite
+
+Backups go to <target>.bak-pre-multi-ask-<ts> for changed files.
+EOF
             exit 0
             ;;
         *) echo "ERROR: unknown arg: $arg" >&2; exit 1 ;;
     esac
 done
 
-if [[ ! -d "$PROJECT_SCRIPTS" ]]; then
-    echo "ERROR: project scripts dir not found: $PROJECT_SCRIPTS" >&2
-    exit 1
-fi
-
-mkdir -p "$DEPLOY_DIR"
-
-echo "=== multi-ask install ==="
-echo "Source: $PROJECT_SCRIPTS"
-echo "Target: $DEPLOY_DIR"
-echo "Dry run: $DRY_RUN"
-echo "Backup:  $BACKUP"
-echo ""
-
 CHANGES=0
-for src in "$PROJECT_SCRIPTS"/*.sh; do
-    name="$(basename "$src")"
-    target="$DEPLOY_DIR/$name"
+
+deploy_file() {
+    local src="$1" target="$2"
+    local name="$(basename "$src")"
 
     if [[ -f "$target" ]]; then
         if diff -q "$src" "$target" >/dev/null 2>&1; then
-            echo "  ✓ $name (already up-to-date)"
-            continue
+            echo "  ✓ $name (up-to-date)"
+            return 0
         else
             echo "  ↻ $name (will update)"
             CHANGES=$((CHANGES + 1))
@@ -66,12 +65,47 @@ for src in "$PROJECT_SCRIPTS"/*.sh; do
     fi
 
     if [[ "$DRY_RUN" == "false" ]]; then
+        mkdir -p "$(dirname "$target")"
         cp "$src" "$target"
-        chmod +x "$target"
+        # Set exec bit on .sh files
+        if [[ "$src" == *.sh ]]; then
+            chmod +x "$target"
+        fi
     fi
-done
+}
 
+echo "=== multi-ask install ==="
+echo "Project: $PROJECT_ROOT"
+echo "Dry run: $DRY_RUN"
+echo "Backup:  $BACKUP"
 echo ""
+
+# Deploy scripts/
+if [[ -d "$PROJECT_SCRIPTS" ]]; then
+    mkdir -p "$DEPLOY_SCRIPTS_DIR"
+    echo "--- scripts/ → $DEPLOY_SCRIPTS_DIR ---"
+    for src in "$PROJECT_SCRIPTS"/*.sh; do
+        [[ -f "$src" ]] || continue
+        deploy_file "$src" "$DEPLOY_SCRIPTS_DIR/$(basename "$src")"
+    done
+    echo ""
+fi
+
+# Deploy skills/ (each subdir is a skill, copy all files preserving structure)
+if [[ -d "$PROJECT_SKILLS" ]] && compgen -G "$PROJECT_SKILLS/*/" >/dev/null; then
+    mkdir -p "$DEPLOY_SKILLS_DIR"
+    echo "--- skills/ → $DEPLOY_SKILLS_DIR ---"
+    for skill_dir in "$PROJECT_SKILLS"/*/; do
+        skill_name="$(basename "$skill_dir")"
+        echo "  [$skill_name]"
+        while IFS= read -r -d '' src; do
+            rel="${src#$skill_dir}"
+            deploy_file "$src" "$DEPLOY_SKILLS_DIR/$skill_name/$rel"
+        done < <(find "$skill_dir" -type f -print0)
+    done
+    echo ""
+fi
+
 echo "Changes: $CHANGES"
 if [[ "$DRY_RUN" == "true" ]]; then
     echo "(dry-run — no files modified)"
