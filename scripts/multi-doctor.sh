@@ -211,14 +211,21 @@ check_logs
 
 # ── Output ───────────────────────────────────────────────────────
 if [[ "$JSON" == "true" ]]; then
-    # JSON output
+    # JSON output (escape backslashes first, then double-quotes, on every field)
+    _json_escape() {
+        local s="$1"
+        s="${s//\\/\\\\}"
+        s="${s//\"/\\\"}"
+        printf '%s' "$s"
+    }
     printf '{"results":['
-    local i
     for ((i = 0; i < ${#RESULTS_NAME[@]}; i++)); do
         [[ $i -gt 0 ]] && printf ','
         printf '{"name":"%s","category":"%s","status":"%s","message":"%s"}' \
-            "${RESULTS_NAME[$i]}" "${RESULTS_CAT[$i]}" "${RESULTS_STATUS[$i]}" \
-            "${RESULTS_MSG[$i]//\"/\\\"}"
+            "$(_json_escape "${RESULTS_NAME[$i]}")" \
+            "$(_json_escape "${RESULTS_CAT[$i]}")" \
+            "$(_json_escape "${RESULTS_STATUS[$i]}")" \
+            "$(_json_escape "${RESULTS_MSG[$i]}")"
     done
     printf ']}\n'
     exit 0

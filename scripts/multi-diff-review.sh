@@ -45,12 +45,25 @@ done
 case "$DIFF_MODE" in
     staged)   DIFF=$(git diff --staged) ;;
     unstaged) DIFF=$(git diff) ;;
-    commit)   DIFF=$(git diff "$COMMIT_REF") ;;
+    commit)
+        # Range ref (contains ..) → pass through; otherwise diff the single commit
+        # against its parent (REF^..REF) so --commit HEAD reviews HEAD's own changes.
+        if [[ "$COMMIT_REF" == *".."* ]]; then
+            DIFF=$(git diff "$COMMIT_REF")
+        else
+            DIFF=$(git diff "${COMMIT_REF}^" "$COMMIT_REF")
+        fi
+        ;;
 esac
 
 if [[ -z "$DIFF" ]]; then
     echo "No diff to review (mode: $DIFF_MODE). Nothing to do."
     exit 0
+fi
+
+# Lightweight cloud-transmission notice (override: -p ollama for fully local review)
+if [[ "$PROVIDERS" != "ollama" ]]; then
+    echo "ℹ  Diff will be sent to: ${PROVIDERS}. For ollama-only review of sensitive diffs, use: -p ollama" >&2
 fi
 
 # Build prompt
