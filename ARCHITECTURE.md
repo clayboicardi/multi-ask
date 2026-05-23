@@ -123,6 +123,8 @@ This keeps `multi-ask.sh` the single source of synthesis orchestration while all
 ## Future direction
 
 - **v0.2 (shipped 2026-05-22):** Phase 1 slash-skills — multi-research, multi-prior-art, multi-decide, multi-falsify, multi-diff-review, multi-freshness-check. See `skills/<name>/SKILL.md` for each.
+- **v0.3 (shipped 2026-05-23):** Phase 2 CLAUDE.md Decision Matrix for auto-routing. Source: `docs/decision-matrix.md`. 15 task-pattern rows + 3-tier default vocabulary (Solo / Offer fan-out / Fan-out on explicit request) + 4 override heuristics including stakes calibration + Sovereignty rule for sensitive content + store-after policy. Patched into `~/.claude/CLAUDE.md` after `## Multi-Model Routing`.
+- **v0.4 (shipped 2026-05-23):** Phase 3 superpowers integration — added multi-brainstorm (composes superpowers:brainstorming + divergent fan) and multi-debug (escalation when superpowers:systematic-debugging stalls). CLAUDE.md gained Composition Patterns table documenting which superpowers skills compose with /multi:* wrappers. Honest analysis showed most superpowers skills (TDD, receiving-review, SDD, finishing-branch, git-worktrees, verification-before-completion) do NOT benefit from multi-provider wrapping — skipped explicitly.
 - **v0.3:** Phase 2 CLAUDE.md Decision Matrix for auto-routing
 - **v0.4:** Phase 3 superpowers integration patterns
 - **v0.5:** Phase 4 custom doctor skill + octo uninstall

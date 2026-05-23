@@ -25,13 +25,14 @@
 | **Architectural decision lock / decide-between** | "Should I use X or Y", "X vs Y", "which is better X or Y", "between X and Y", "let's go with", "lock this", "commit to", "standardize on", "make this canonical", "final call" | Offer fan-out → `multi-decide` (subject to Stakes calibration heuristic #4) | Solo + Engram lookup if design already constrained by prior ADR; Solo for routine clear-best-answer choices |
 | **Adversarial pre-mortem** | Shipping / deployment / release / data-loss / security / blast-radius language; high-cost or irreversible work | Offer fan-out → `multi-falsify` | NOT "this should work" said during debugging — too noisy |
 | **Pre-commit code review** | Staged diff with: cross-module changes, public API, auth/data/storage, migration, tests-absent, release branch | Offer fan-out → `multi-diff-review` | Solo review fine for small intra-file diffs |
-| **Open exploration / brainstorm** | "what are my options for", "let's explore", "thinking through X", solution-space surveying without decision | Offer fan-out → `superpowers:brainstorming` first, escalate to raw `multi-ask.sh -p claude,gemini,codex -s` if breadth needs widening | Skip if Clay is in tight iteration loop |
+| **Open exploration / brainstorm** | "let's brainstorm X", "what are my options for", "I need ideas for", "let's explore", "thinking through X", solution-space surveying without decision | Offer fan-out → `multi-brainstorm` (which itself composes `superpowers:brainstorming` first, then fans for divergent options) | Skip if Clay is in tight iteration loop |
 | **Reverse-engineering / niche toolchain** (QuibbleRace AS3, Skyrim Papyrus, Flash decompilation, KMP audio quirks) | Domain-specific RE work | Offer fan-out → `multi-research` w/ explicit citation requirement | Cross-model hallucination risk is elevated; require artifacts/repos, not just consensus |
 | **Plan / PRD / spec critique** | About to execute a multi-task plan; irreversible scope | Offer fan-out → `multi-falsify` on the plan | Only for plans with high blast-radius; skip for routine TODO lists |
 | **Dependency upgrade / migration** | "upgrade X to Y", "migrate from A to B", lockfile changes affecting many files | Offer fan-out → `multi-research` (compatibility / breaking changes), then solo for the implementation | Two-step: research first, build solo |
 | **Performance / profiling** | "this is slow", "profile X", interpreting trace output, perf claim | Solo for routine reads → Offer `multi-falsify` on the perf claim if it gates a decision | Don't fan on every flame graph |
 | **Test-failure / CI triage** | Red CI, flaky test, deterministic-vs-not unclear | Solo first (gather evidence) → fan only if nondeterministic / cross-platform | Local diagnosis beats cross-provider speculation |
 | **Bug fixes / debugging in-context** | Routine fix in code CC already understands | Solo | Local-context heavy; no cross-provider value |
+| **Stuck debugging escalation** | "I'm stuck on X", "tried everything for Y", "can't figure out Z", 3+ debug cycles without convergence, heisenbug behavior | Solo via `superpowers:systematic-debugging` FIRST → ESCALATE to `multi-debug` only if hypotheses exhaust | Anti-pattern: do NOT use `multi-debug` on first-cycle debug prompts; it's escalation-only |
 | **Code generation in established patterns** | Tests, boilerplate, refactors, scaffolding | Solo | Mechanical work |
 | **Writing prose / docs / commit messages** | Any prose output | Solo | Stylistic consistency > multi-perspective |
 | **File operations / scripting / build commands** | Deterministic shell-level work | Solo | No model-quality dimension |
@@ -64,6 +65,25 @@ When a multi-provider run produces a durable artifact:
 | `multi-research` / `multi-prior-art` findings | Hindsight (default semantic memory) if Clay says "remember this" or the finding is load-bearing | On explicit request only |
 | `multi-diff-review` LGTM outputs | Not persisted (ephemeral) | — |
 | Sensitive synthesis outputs | NEVER PERSIST to cloud-backed memory. Hindsight is local; check Hindsight's cloud-sync status before persisting. Engram is local. | — |
+
+## Composition patterns (superpowers + multi-ask)
+
+Some superpowers skills compose cleanly with multi-ask wrappers. Not every superpowers skill benefits from a wrapper — most don't. The composition guidance below captures the value cases:
+
+| Pattern | Use |
+|---|---|
+| `superpowers:brainstorming` → `multi-brainstorm` | `multi-brainstorm` invokes `superpowers:brainstorming` first internally to clarify intent + requirements, then fans the clarified problem to providers for divergent options. Use `multi-brainstorm` directly when multi-provider option spread is the goal. |
+| `superpowers:systematic-debugging` → `multi-debug` | `superpowers:systematic-debugging` is the local hypothesis-tree method; `multi-debug` is escalation when local hypotheses exhaust. NOT a first-cycle tool. After `multi-debug` returns hypotheses, RESUME systematic-debugging with the new evidence. |
+| `superpowers:writing-plans` → `multi-falsify` | After `superpowers:writing-plans` produces a plan, fan it to `multi-falsify` for adversarial pre-mortem. No separate wrapper needed — `multi-falsify` is the composition target. |
+| `superpowers:requesting-code-review` → `multi-diff-review` | When multi-provider review is the goal, use `multi-diff-review` directly instead of `superpowers:requesting-code-review`. They're competing approaches, not stackable. |
+
+Skills with NO multi-provider value (do NOT wrap):
+- `superpowers:test-driven-development` — local + deterministic
+- `superpowers:receiving-code-review` — process, not analysis
+- `superpowers:subagent-driven-development` — SDD already dispatches multi-agent; orthogonal
+- `superpowers:finishing-a-development-branch` — process (commit/PR/merge)
+- `superpowers:using-git-worktrees` — process tool
+- `superpowers:verification-before-completion` — process tool
 
 ## Authority and integration
 
