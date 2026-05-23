@@ -2,7 +2,9 @@
 # ask-claude.sh — Headless Claude CLI wrapper for synthesis & cross-model calls
 # Uses OAuth via Claude Max subscription (~/.claude/) — no API key required
 # Subprocess: claude -p, fresh session per call, does NOT use --bare
-# (OCTOPUS_DISABLE_BARE=1 is set globally because --bare breaks OAuth chains)
+# (CLAUDE_OAUTH_NO_BARE=1 set globally because --bare breaks OAuth chains;
+# renamed from OCTOPUS_DISABLE_BARE post octo deprecation 2026-05-23 —
+# functional purpose is system-wide, NOT octo-legacy despite original name)
 #
 # Usage:
 #   ask-claude.sh "Your prompt here"
