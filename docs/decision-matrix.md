@@ -13,7 +13,7 @@
 
 1. **Memory first.** Query Hindsight/Engram/Honcho for relevant prior context. If memory answers the question (or answers most of it), fan-out is rarely necessary.
 2. **Local evidence first.** If the question can be answered by reading a file, running a command, or checking a log in this session, do that first. First-hand observation > cross-provider synthesis.
-3. **Sensitivity classification.** If task involves PII, credentials, family-medical-record content, or Clayworks customer data → jump to **Sovereignty rule** below. Cloud fan-out is forbidden regardless of value rating.
+3. **Sensitivity classification.** If task involves real credentials/API keys/OAuth tokens, customer PII Clay is processing on others' behalf, Grandpa-specific diagnostic PHI (actual medical records — NOT general Gramophone-project framing), or content Clay explicitly flagged as "local-only" / "don't send to cloud" → jump to **Sovereignty rule** below. For all other work, default to best-available model (cloud routing is acceptable by default; recalibrated 2026-05-23).
 4. **Already-fanned check.** If a multi-ask run with relevant scope completed in the last few exchanges, extend that synthesis rather than re-fan.
 
 ## Quick decision table
@@ -36,11 +36,10 @@
 | **Code generation in established patterns** | Tests, boilerplate, refactors, scaffolding | Solo | Mechanical work |
 | **Writing prose / docs / commit messages** | Any prose output | Solo | Stylistic consistency > multi-perspective |
 | **File operations / scripting / build commands** | Deterministic shell-level work | Solo | No model-quality dimension |
-| **Caregiving / medical-adjacent (Gramophone)** | Music therapy claims, dementia-related decisions, Grandpa-specific content | Two-mode: (a) Personal data → Sovereignty rule (local-only); (b) General clinical/therapy claims → Offer `multi-research` w/ citation + non-clinical framing | Split privacy from reliability — they're different risks |
 
 ## Sovereignty rule (NOT overridable)
 
-Sensitive content — PII, credentials, family-medical-record-adjacent (Grandpa's specific health/care details, not general music-therapy literature), Clayworks customer data, anything Clay flags as private:
+Highly sensitive content — real credentials/API keys/OAuth tokens (operational secret leak risk), customer PII Clay is processing on others' behalf (compliance), Grandpa-specific diagnostic PHI (actual medical records, NOT general Gramophone-project framing or music-therapy literature), anything Clay explicitly flags as "local-only" / "don't send to cloud":
 
 - **Cloud fan-out forbidden** (claude, gemini, codex via cloud APIs).
 - **Ollama-only** for any model work that's needed. `multi-ask.sh -p ollama` is acceptable but check the next bullet.
