@@ -86,7 +86,11 @@ if [[ -z "$PROMPT" ]]; then
 fi
 
 # ── Temp File Prompt Pattern ──────────────────────────────────────
-# Write prompt to temp file to avoid all shell escaping issues on Windows
+# Write prompt to temp file then pipe via stdin to avoid the Windows
+# ARG_MAX (~32KB) limit. Prior version cat'd the file back into a shell
+# variable and passed via -p CLI arg, which defeated the temp file's
+# purpose: gemini CLI raised "Argument list too long" on prompts >32KB
+# (root cause of Phase 3.4's multi-ask gemini-provider failure).
 TEMP_DIR="${TMPDIR:-/tmp}"
 PROMPT_TMPFILE="$(mktemp "$TEMP_DIR/gemini-prompt-XXXXXX.txt")"
 echo "$PROMPT" > "$PROMPT_TMPFILE"
@@ -101,9 +105,8 @@ if [[ -n "$MODEL" ]]; then
     CMD_ARGS+=("-m" "$MODEL")
 fi
 
-# Use -p with the prompt content read from the temp file
-PROMPT_CONTENT="$(cat "$PROMPT_TMPFILE")"
-CMD_ARGS+=("-p" "$PROMPT_CONTENT")
+# Prompt is fed via stdin from the temp file (see execution below).
+# No -p flag: gemini CLI auto-reads from stdin when -p is absent.
 
 # ── Execution with Timeout ────────────────────────────────────────
 START_TIME=$(date +%s)
@@ -116,7 +119,7 @@ RESPONSE_TMPFILE="$(mktemp "$TEMP_DIR/gemini-response-XXXXXX.txt")"
 ERROR_TMPFILE="$(mktemp "$TEMP_DIR/gemini-error-XXXXXX.txt")"
 trap 'rm -f "$PROMPT_TMPFILE" "$RESPONSE_TMPFILE" "$ERROR_TMPFILE"' EXIT
 
-if timeout "$TIMEOUT" "$GEMINI_BIN" "${CMD_ARGS[@]}" > "$RESPONSE_TMPFILE" 2> "$ERROR_TMPFILE"; then
+if timeout "$TIMEOUT" "$GEMINI_BIN" "${CMD_ARGS[@]}" < "$PROMPT_TMPFILE" > "$RESPONSE_TMPFILE" 2> "$ERROR_TMPFILE"; then
     EXIT_CODE=0
 else
     EXIT_CODE=$?
