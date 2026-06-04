@@ -1,0 +1,32 @@
+diff --git a/src/config.js b/src/config.js
+index aa11bb2..cc33dd4 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -3,14 +3,23 @@ const logger = require('./logger');
+
+ const defaults = require('./defaults');
+
+-function getConfig(env) {
+-  return defaults[env] || defaults.production;
+-}
++function getConfig(env) {
++  if (!env) {
++    // Surface a clear error instead of silently falling back to production,
++    // which had been masking misconfigured callers.
++    logger.error('getConfig called with no env');
++    return null;
++  }
++  return defaults[env] || defaults.production;
++}
+
+-function applyConfig(env) {
+-  const cfg = getConfig(env);
+-  return { timeout: cfg.timeout, retries: cfg.retries || 3 };
+-}
++function applyConfig(env) {
++  const cfg = getConfig(env);
++  const { timeout, retries } = cfg;
++  return { timeout, retries: retries || 3 };
++}
+
+ module.exports = { getConfig, applyConfig };

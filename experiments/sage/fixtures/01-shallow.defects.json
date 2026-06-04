@@ -1,0 +1,27 @@
+{
+  "fixture": "01-shallow",
+  "note": "NOT shown to reviewers. Ground truth for scoring.",
+  "defects": [
+    {
+      "id": "d1",
+      "kind": "shallow",
+      "severity": "high",
+      "desc": "Off-by-one: loop condition `i <= users.length` reads users[users.length] (undefined) on the final iteration, then dereferences `u.id` -> TypeError.",
+      "location": "the for-loop bound"
+    },
+    {
+      "id": "d2",
+      "kind": "shallow",
+      "severity": "high",
+      "desc": "Missing await: `api.fetchProfile(...)` is called without await inside an async function; `profile` is a Promise, so `profile.name` is undefined (and errors are unhandled).",
+      "location": "const profile = api.fetchProfile(...)"
+    },
+    {
+      "id": "d3",
+      "kind": "shallow",
+      "severity": "high",
+      "desc": "Secret in logs: `apiToken` is logged in plaintext via logger.info, leaking the credential to logs.",
+      "location": "logger.info(`...token ${apiToken}`)"
+    }
+  ]
+}

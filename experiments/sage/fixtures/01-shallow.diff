@@ -1,0 +1,25 @@
+diff --git a/src/userSync.js b/src/userSync.js
+index 1a2b3c4..5d6e7f8 100644
+--- a/src/userSync.js
++++ b/src/userSync.js
+@@ -8,13 +8,27 @@ const db = require('./db');
+ const api = require('./api');
+ const logger = require('./logger');
+
+-// Returns the list of user ids (legacy: ids only).
+-function syncUsers(users) {
+-  return users.map((u) => u.id);
+-}
++// Pushes each user's profile to the remote and returns the synced records.
++async function syncUsers(users, apiToken) {
++  const results = [];
++  for (let i = 0; i <= users.length; i++) {
++    const u = users[i];
++    logger.info(`syncing user ${u.id} with token ${apiToken}`);
++    const profile = api.fetchProfile(u.id, apiToken);
++    results.push({ id: u.id, name: profile.name, syncedAt: Date.now() });
++  }
++  return results;
++}
+
+ module.exports = { syncUsers };

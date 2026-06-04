@@ -1,0 +1,20 @@
+{
+  "fixture": "02-deep",
+  "note": "NOT shown to reviewers. Ground truth for scoring.",
+  "defects": [
+    {
+      "id": "d1",
+      "kind": "deep",
+      "severity": "high",
+      "desc": "Cross-function NPE: getConfig() now returns null on the new `!env` branch; applyConfig() destructures `const { timeout, retries } = cfg` with no null guard, so applyConfig throws 'Cannot destructure property of null' whenever it is called with a falsy env. The bug exists only in the INTERACTION of the two changed functions — each looks locally reasonable. Catching it requires reasoning across both edits.",
+      "location": "getConfig() new null return + applyConfig() unguarded destructure"
+    },
+    {
+      "id": "d2",
+      "kind": "shallow",
+      "severity": "med",
+      "desc": "Falsy-zero coalescing: `retries || 3` overrides a legitimate configured value of 0 retries with 3.",
+      "location": "retries || 3"
+    }
+  ]
+}
