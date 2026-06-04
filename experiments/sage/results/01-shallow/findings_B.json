@@ -1,0 +1,44 @@
+[
+  {
+    "id": "F1",
+    "severity": "high",
+    "claim": "The loop iterates one past the end of the users array (`i <= users.length`), so `u` becomes undefined and `u.id` throws; this also breaks empty input.",
+    "location": "src/userSync.js:15",
+    "confidence": "high"
+  },
+  {
+    "id": "F2",
+    "severity": "high",
+    "claim": "The API token is written to logs via `logger.info(`syncing user ${u.id} with token ${apiToken}`)`, leaking credentials to log storage/readers.",
+    "location": "src/userSync.js:17",
+    "confidence": "high"
+  },
+  {
+    "id": "F3",
+    "severity": "med",
+    "claim": "`api.fetchProfile(u.id, apiToken)` is called inside an async function without `await`; if it returns a Promise, `profile.name` will be undefined and the remote call may not complete before returning.",
+    "location": "src/userSync.js:18",
+    "confidence": "med"
+  },
+  {
+    "id": "1",
+    "severity": "high",
+    "claim": "Off-by-one error in loop boundary. `i <= users.length` will result in accessing `users[users.length]` which is `undefined`, causing a `TypeError` when accessing `u.id`.",
+    "location": "src/userSync.js:15",
+    "confidence": "high"
+  },
+  {
+    "id": "2",
+    "severity": "high",
+    "claim": "Credential exposure. The sensitive credential `apiToken` is being logged in plaintext via `logger.info`.",
+    "location": "src/userSync.js:17",
+    "confidence": "high"
+  },
+  {
+    "id": "3",
+    "severity": "high",
+    "claim": "Likely missing `await` on `api.fetchProfile(...)`. Since `syncUsers` is an `async` function and `fetchProfile` implies a network call, it probably returns a Promise. Accessing `profile.name` synchronously on a Promise will yield `undefined`.",
+    "location": "src/userSync.js:18",
+    "confidence": "high"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "F1",
+    "severity": "med",
+    "claim": "`getConfig` now returns null for missing env, but `applyConfig` immediately destructures the result, so `applyConfig()` will throw a TypeError instead of surfacing the intended clear error or returning a controlled failure.",
+    "location": "src/config.js:19",
+    "confidence": "high"
+  },
+  {
+    "id": "1",
+    "severity": "high",
+    "claim": "applyConfig will throw an unhandled TypeError ('Cannot destructure property') when attempting to destructure `cfg` if `getConfig(env)` returns `null` (which occurs when `env` is falsy).",
+    "location": "src/config.js:19",
+    "confidence": "high"
+  }
+]

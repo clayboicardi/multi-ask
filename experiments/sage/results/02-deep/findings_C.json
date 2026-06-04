@@ -1,0 +1,23 @@
+[
+  {
+    "id": "F1",
+    "severity": "med",
+    "claim": "`applyConfig` does not handle the new `getConfig` null return path: when `env` is missing, `const { timeout, retries } = cfg;` destructures `null` and throws a TypeError instead of producing the intended clear configuration error.",
+    "location": "src/config.js:19",
+    "confidence": "high"
+  },
+  {
+    "id": "1",
+    "severity": "high",
+    "claim": "Uncaught TypeError: applyConfig will crash when env is falsy. getConfig(env) now returns null, and attempting to destructure `cfg` (null) on the following line throws an exception.",
+    "location": "src/config.js: const { timeout, retries } = cfg;",
+    "confidence": "high"
+  },
+  {
+    "id": "F1",
+    "severity": "high",
+    "claim": "`applyConfig` does not handle the new `getConfig` null return path: when `env` is missing, `const { timeout, retries } = cfg;` destructures `null` and throws a TypeError instead of producing the intended clear configuration error.",
+    "location": "src/config.js:19",
+    "confidence": "high"
+  }
+]

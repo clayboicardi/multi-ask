@@ -1,0 +1,3 @@
+[{"condition":"A","verdict":"TP","defect":"d1"},{"condition":"A","verdict":"TP","defect":"d2"},{"condition":"A","verdict":"TP","defect":"d3"},
+ {"condition":"B","verdict":"TP","defect":"d1"},{"condition":"B","verdict":"TP","defect":"d2"},{"condition":"B","verdict":"TP","defect":"d3"},
+ {"condition":"C","verdict":"TP","defect":"d1"},{"condition":"C","verdict":"TP","defect":"d2"},{"condition":"C","verdict":"TP","defect":"d3"},{"condition":"C","verdict":"FP","defect":null}]

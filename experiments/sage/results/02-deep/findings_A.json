@@ -1,0 +1,1 @@
+[{"id":"f1","severity":"high","claim":"getConfig returns null on falsy env; applyConfig destructures cfg -> TypeError on null","location":"src/config.js:applyConfig","confidence":"high"}]
